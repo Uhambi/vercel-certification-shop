@@ -11,6 +11,9 @@ import {
   notifyReturnInProcess,
   preauthorizeRefund,
 } from "@/lib/api";
+import { formatPrice } from "@/lib/format";
+
+const SEARCH_PAGE_SIZE = 10;
 
 export const searchProducts = tool({
   description: `Search the Vercel swag store product catalog. Use this whenever the user asks about products, what the store sells, or wants recommendations. Optionally narrow results to a single category. For questions about one specific product, use getProductDetails instead.`,
@@ -27,16 +30,27 @@ export const searchProducts = tool({
       .describe(
         `Optional category slug to filter results. Only set this when the user clearly wants a specific category. Use the getAllCategories tool to get all valid categories.`,
       ),
+    page: z
+      .number()
+      .int()
+      .min(1)
+      .optional()
+      .describe(
+        `Optional page of results, starting at 1. Ask for the next page when the user wants to see more products.`,
+      ),
   }),
-  execute: async ({ query, category }) => {
+  execute: async ({ query, category, page = 1 }) => {
     try {
       const products = await getProducts({
         search: query,
         category,
-        limit: 10,
+        page,
+        limit: SEARCH_PAGE_SIZE,
       });
       return {
         count: products.length,
+        page,
+        hasMore: products.length === SEARCH_PAGE_SIZE,
         products: products.map((p) => ({
           id: p.id,
           name: p.name,
@@ -44,6 +58,7 @@ export const searchProducts = tool({
           image: p.images[0],
           price: p.price,
           currency: p.currency,
+          formattedPrice: formatPrice(p.price, p.currency),
           category: p.category,
           description: p.description,
         })),
@@ -77,6 +92,7 @@ export const getProductDetails = tool({
           description: product.description,
           price: product.price,
           currency: product.currency,
+          formattedPrice: formatPrice(product.price, product.currency),
           category: product.category,
           images: product.images,
           tags: product.tags,
