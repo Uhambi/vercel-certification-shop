@@ -6,7 +6,7 @@ import {
   getCategories,
   getOrder,
   getProductById,
-  getProducts,
+  getProductsPage,
   getProductStock,
 } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
@@ -41,7 +41,7 @@ export const searchProducts = tool({
   execute: async ({ query, category, page = 1 }) => {
     "use step";
     try {
-      const products = await getProducts({
+      const { data: products, meta } = await getProductsPage({
         search: query,
         category,
         page,
@@ -49,8 +49,9 @@ export const searchProducts = tool({
       });
       return {
         count: products.length,
+        total: meta.pagination.total,
         page,
-        hasMore: products.length === SEARCH_PAGE_SIZE,
+        hasMore: meta.pagination.hasNextPage,
         products: products.map((p) => ({
           id: p.id,
           name: p.name,

@@ -236,10 +236,7 @@ export interface GetProductsParams {
   featured?: boolean;
 }
 
-export async function getProducts(
-  params: GetProductsParams = {},
-): Promise<Product[]> {
-  console.log("[getProducts]", params);
+function productsPath(params: GetProductsParams) {
   const qs = new URLSearchParams();
   if (params.page) qs.set("page", String(params.page));
   if (params.limit) qs.set("limit", String(params.limit));
@@ -248,10 +245,26 @@ export async function getProducts(
   if (params.featured !== undefined)
     qs.set("featured", params.featured ? "true" : "false");
 
-  const path = qs.toString() ? `/products?${qs}` : "/products";
-  return request<Product[]>(path, {
+  return qs.toString() ? `/products?${qs}` : "/products";
+}
+
+export async function getProducts(
+  params: GetProductsParams = {},
+): Promise<Product[]> {
+  console.log("[getProducts]", params);
+  return request<Product[]>(productsPath(params), {
     next: { revalidate: DEFAULT_REVALIDATE, tags: ["products"] },
   });
+}
+
+export async function getProductsPage(
+  params: GetProductsParams = {},
+): Promise<{ data: Product[]; meta: { pagination: PaginationMeta } }> {
+  console.log("[getProducts]", params);
+  return requestWithMeta<Product[], { pagination: PaginationMeta }>(
+    productsPath(params),
+    { next: { revalidate: DEFAULT_REVALIDATE, tags: ["products"] } },
+  );
 }
 
 export async function getProductById(idOrSlug: string): Promise<Product> {

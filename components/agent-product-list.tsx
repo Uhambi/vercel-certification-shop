@@ -52,6 +52,8 @@ export function AgentProductList({ invocation }: AgentProductListProps) {
     );
   }
 
+  const total = output.total ?? output.count;
+
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card">
       <ul className="divide-y divide-border">
@@ -84,6 +86,11 @@ export function AgentProductList({ invocation }: AgentProductListProps) {
           </li>
         ))}
       </ul>
+      {total > output.count && (
+        <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
+          Showing {output.count} of {total}
+        </p>
+      )}
     </div>
   );
 }
