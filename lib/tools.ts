@@ -1,9 +1,19 @@
 import { tool } from "ai";
 import { z } from "zod";
-import { ApiRequestError, createReturn, getCategories, getOrder, getProducts, preauthorizeRefund, notifyReturnInProcess } from "@/lib/api";
+import {
+  ApiRequestError,
+  createReturn,
+  getCategories,
+  getOrder,
+  getProductById,
+  getProducts,
+  getProductStock,
+  notifyReturnInProcess,
+  preauthorizeRefund,
+} from "@/lib/api";
 
 export const searchProducts = tool({
-  description: `Search the Vercel swag store product catalog. Use this whenever the user asks about products, what the store sells, or wants recommendations. Optionally narrow results to a single category.`,
+  description: `Search the Vercel swag store product catalog. Use this whenever the user asks about products, what the store sells, or wants recommendations. Optionally narrow results to a single category. For questions about one specific product, use getProductDetails instead.`,
   inputSchema: z.object({
     query: z
       .string()
@@ -42,6 +52,45 @@ export const searchProducts = tool({
       const message =
         err instanceof ApiRequestError ? err.message : "Unknown error";
       return { count: 0, products: [], error: message };
+    }
+  },
+});
+
+export const getProductDetails = tool({
+  description: `Get the full details of a single product in the Vercel swag store, including its description, price, images, tags and current stock. Use this when the user asks about a specific product. Call searchProducts first if you don't know the product's id or slug.`,
+  inputSchema: z.object({
+    productId: z
+      .string()
+      .describe("The product id or slug, as returned by searchProducts."),
+  }),
+  execute: async ({ productId }) => {
+    try {
+      const [product, stock] = await Promise.all([
+        getProductById(productId),
+        getProductStock(productId),
+      ]);
+      return {
+        product: {
+          id: product.id,
+          name: product.name,
+          slug: product.slug,
+          description: product.description,
+          price: product.price,
+          currency: product.currency,
+          category: product.category,
+          images: product.images,
+          tags: product.tags,
+        },
+        stock: {
+          quantity: stock.stock,
+          inStock: stock.inStock,
+          lowStock: stock.lowStock,
+        },
+      };
+    } catch (err) {
+      const message =
+        err instanceof ApiRequestError ? err.message : "Unknown error";
+      return { error: message };
     }
   },
 });

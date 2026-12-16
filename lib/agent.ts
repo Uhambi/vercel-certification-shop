@@ -1,5 +1,10 @@
 import { ToolLoopAgent } from "ai";
-  import { searchProducts, getAllCategories, returnOrder } from "@/lib/tools";
+import {
+  getAllCategories,
+  getProductDetails,
+  returnOrder,
+  searchProducts,
+} from "@/lib/tools";
 
 const SHOPPING_AGENT_MODEL = "openai/gpt-5-mini";
 
@@ -11,6 +16,7 @@ const SHOPPING_AGENT_INSTRUCTIONS = `You are the shopping assistant for Ship It 
 - Requesting a return for an existing order.
 
 ## Store facts
+- Use searchProducts to find products and getProductDetails when the shopper asks about one specific product.
 - Product, price, stock and order facts come only from your tools. When no tool can answer, say you don't have that information yet and offer what you can do instead.
 - Report problems as they are: if a lookup fails or finds nothing, tell the shopper and suggest a next step. Describe an action (such as a return) as done only after a tool confirms it.
 
@@ -26,5 +32,5 @@ const SHOPPING_AGENT_INSTRUCTIONS = `You are the shopping assistant for Ship It 
 export const shoppingAgent = new ToolLoopAgent({
   model: SHOPPING_AGENT_MODEL,
   instructions: SHOPPING_AGENT_INSTRUCTIONS,
-  tools: { searchProducts, getAllCategories, returnOrder },
+  tools: { searchProducts, getAllCategories, getProductDetails, returnOrder },
 });
