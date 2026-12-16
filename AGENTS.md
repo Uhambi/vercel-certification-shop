@@ -81,7 +81,7 @@ Classic App Router (Cache Components / `'use cache'` are intentionally **not** u
 Both layouts are **synchronous** so they don't opt routes out of static rendering.
 
 - `app/layout.tsx` — root shell: `metadataBase`, `title.template`, root `openGraph`/`twitter` defaults, fonts, and `@vercel/analytics`.
-- `app/(store)/layout.tsx` — storefront chrome: `<CartProvider>` (no initial cart prop; provider hydrates client-side), `<Header />` (server; contains `<CartButton />` and `<AgentButton />`, both client), `<Footer />`, `<CartSheet />`, and the shopping-agent chat panel (`<AgentSidebar />` hosting `agent-chat.tsx`, plus `<AgentPanelSync />`, which syncs the panel's open state with the `?chat` URL param) inside shadcn's `SidebarProvider`.
+- `app/(store)/layout.tsx` — storefront chrome: `<CartProvider>` (no initial cart prop; provider hydrates client-side), `<Header />` (server; contains `<CartButton />` and `<AgentButton />`, both client), `<Footer />`, `<CartSheet />`, and the shopping-agent chat panel (`<AgentSidebar />` hosting `agent-chat.tsx`, wrapped in `<AgentChatProvider />`, which owns the AI SDK `Chat` instance so the conversation survives the mobile sheet unmounting and route navigation; plus `<AgentPanelSync />`, which syncs the panel's open state with the `?chat` URL param) inside shadcn's `SidebarProvider`.
 
 ### Admin (`/admin`)
 
@@ -100,7 +100,7 @@ Client components are kept minimal — only where state, effects, or browser API
 - `cart-provider.tsx`, `cart-button.tsx`, `cart-sheet.tsx` (cart state + UI)
 - `app/(store)/products/[param]/product-purchase.tsx` (stock polling, qty, add-to-cart)
 - `app/(store)/search/search-form.tsx` (input state + URL sync)
-- `agent-button.tsx`, `agent-sidebar.tsx`, `agent-panel-sync.tsx`, `agent-chat.tsx`, `admin-agent-chat.tsx` (agent chat UI)
+- `agent-button.tsx`, `agent-sidebar.tsx`, `agent-panel-sync.tsx`, `agent-chat-provider.tsx`, `agent-chat.tsx`, `admin-agent-chat.tsx` (agent chat UI)
 - `app/admin/login/login-form.tsx`
 
 Everything else (`Header`, `Footer`, `ProductCard`, `ProductGrid`, `PromoBanner`, `CategoryShowcase`, `RelatedProducts`, every page) is a Server Component.

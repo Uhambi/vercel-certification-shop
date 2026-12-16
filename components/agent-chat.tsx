@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
+import { useAgentChat } from "@/components/agent-chat-provider";
 import {
   Conversation,
   ConversationContent,
@@ -26,7 +27,9 @@ import { Spinner } from "@/components/ui/spinner";
 
 export function AgentChat() {
   const [input, setInput] = useState("");
-  const { messages, sendMessage, status, error } = useChat();
+  const { messages, sendMessage, status, error } = useChat({
+    chat: useAgentChat(),
+  });
   const { open, openMobile, isMobile } = useSidebar();
   const isOpen = isMobile ? openMobile : open;
   const textareaRef = useRef<HTMLTextAreaElement>(null);

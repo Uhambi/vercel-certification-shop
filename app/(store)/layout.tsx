@@ -1,3 +1,4 @@
+import { AgentChatProvider } from "@/components/agent-chat-provider";
 import { AgentSidebar } from "@/components/agent-sidebar";
 import { AgentPanelSync } from "@/components/agent-panel-sync";
 import { CartProvider } from "@/components/cart-provider";
@@ -20,7 +21,9 @@ export default function StoreLayout({
           <main className="flex-1">{children}</main>
           <Footer />
         </div>
-        <AgentSidebar />
+        <AgentChatProvider>
+          <AgentSidebar />
+        </AgentChatProvider>
         <AgentPanelSync />
       </SidebarProvider>
       <CartSheet />
