@@ -1,4 +1,5 @@
 import { ToolLoopAgent } from "ai";
+  import { searchProducts, getAllCategories, returnOrder } from "@/lib/tools";
 
 const SHOPPING_AGENT_MODEL = "openai/gpt-5-mini";
 
@@ -25,4 +26,5 @@ const SHOPPING_AGENT_INSTRUCTIONS = `You are the shopping assistant for Ship It 
 export const shoppingAgent = new ToolLoopAgent({
   model: SHOPPING_AGENT_MODEL,
   instructions: SHOPPING_AGENT_INSTRUCTIONS,
+  tools: { searchProducts, getAllCategories, returnOrder },
 });
