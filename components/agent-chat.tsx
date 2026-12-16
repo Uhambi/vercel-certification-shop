@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { useAgentChat } from "@/components/agent-chat-provider";
+import { AgentProductList } from "@/components/agent-product-list";
 import {
   Conversation,
   ConversationContent,
@@ -50,11 +51,16 @@ export function AgentChat() {
           {messages.map((m) => (
             <Message key={m.id} from={m.role}>
               <MessageContent>
-                {m.parts.map((p, i) =>
-                  p.type === "text" ? (
-                    <MessageResponse key={i}>{p.text}</MessageResponse>
-                  ) : null,
-                )}
+                {m.parts.map((p, i) => {
+                  switch (p.type) {
+                    case "text":
+                      return <MessageResponse key={i}>{p.text}</MessageResponse>;
+                    case "tool-searchProducts":
+                      return <AgentProductList key={i} invocation={p} />;
+                    default:
+                      return null;
+                  }
+                })}
               </MessageContent>
             </Message>
           ))}

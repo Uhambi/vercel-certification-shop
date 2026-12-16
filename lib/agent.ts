@@ -1,4 +1,8 @@
-import { ToolLoopAgent } from "ai";
+import {
+  ToolLoopAgent,
+  type InferAgentUIMessage,
+  type UIToolInvocation,
+} from "ai";
 import {
   getAllCategories,
   getProductDetails,
@@ -36,3 +40,6 @@ export const shoppingAgent = new ToolLoopAgent({
   instructions: SHOPPING_AGENT_INSTRUCTIONS,
   tools: { searchProducts, getAllCategories, getProductDetails, returnOrder },
 });
+
+export type ShoppingAgentUIMessage = InferAgentUIMessage<typeof shoppingAgent>;
+export type SearchProductsToolInvocation = UIToolInvocation<typeof searchProducts>;

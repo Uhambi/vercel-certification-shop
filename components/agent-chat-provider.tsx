@@ -2,12 +2,12 @@
 
 import { createContext, useContext, useState } from "react";
 import { Chat } from "@ai-sdk/react";
-import type { UIMessage } from "ai";
+import type { ShoppingAgentUIMessage } from "@/lib/agent";
 
-const AgentChatContext = createContext<Chat<UIMessage> | null>(null);
+const AgentChatContext = createContext<Chat<ShoppingAgentUIMessage> | null>(null);
 
 export function AgentChatProvider({ children }: { children: React.ReactNode }) {
-  const [chat] = useState(() => new Chat<UIMessage>({}));
+  const [chat] = useState(() => new Chat<ShoppingAgentUIMessage>({}));
 
   return (
     <AgentChatContext.Provider value={chat}>
