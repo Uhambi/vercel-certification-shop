@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { useAgentChat } from "@/components/agent-chat-provider";
+import { AgentProductCard } from "@/components/agent-product-card";
 import { AgentProductList } from "@/components/agent-product-list";
 import {
   Conversation,
@@ -48,22 +49,34 @@ export function AgentChat() {
     <div className="flex h-full min-h-0 flex-col">
       <Conversation className="flex-1">
         <ConversationContent>
-          {messages.map((m) => (
-            <Message key={m.id} from={m.role}>
-              <MessageContent>
-                {m.parts.map((p, i) => {
-                  switch (p.type) {
-                    case "text":
-                      return <MessageResponse key={i}>{p.text}</MessageResponse>;
-                    case "tool-searchProducts":
-                      return <AgentProductList key={i} invocation={p} />;
-                    default:
-                      return null;
-                  }
-                })}
-              </MessageContent>
-            </Message>
-          ))}
+          {messages.map((m) => {
+            const showsDetails = m.parts.some(
+              (p) => p.type === "tool-getProductDetails",
+            );
+
+            return (
+              <Message key={m.id} from={m.role}>
+                <MessageContent>
+                  {m.parts.map((p, i) => {
+                    switch (p.type) {
+                      case "text":
+                        return (
+                          <MessageResponse key={i}>{p.text}</MessageResponse>
+                        );
+                      case "tool-searchProducts":
+                        return showsDetails ? null : (
+                          <AgentProductList key={i} invocation={p} />
+                        );
+                      case "tool-getProductDetails":
+                        return <AgentProductCard key={i} invocation={p} />;
+                      default:
+                        return null;
+                    }
+                  })}
+                </MessageContent>
+              </Message>
+            );
+          })}
 
           {status === "submitted" && (
             <div
