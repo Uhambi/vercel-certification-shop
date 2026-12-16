@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   ApiRequestError,
   getCategories,
+  getOrder,
   getProductById,
   getProducts,
   getProductStock,
@@ -148,6 +149,19 @@ export const returnOrder = tool({
   }),
   execute: async ({ orderId, reason }) => {
     "use step";
+    try {
+      const order = await getOrder(orderId);
+      if (order.status !== "fulfilled") {
+        return {
+          error: `Only fulfilled orders can be returned. Order ${orderId} is ${order.status}.`,
+        };
+      }
+    } catch (err) {
+      const message =
+        err instanceof ApiRequestError ? err.message : "Unknown error";
+      return { error: message };
+    }
+
     const run = await start(returnFlow, [orderId, reason]);
     return {
       runId: run.runId,
