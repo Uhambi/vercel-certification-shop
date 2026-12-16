@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
-import { useAgentChat } from "@/components/agent-chat-provider";
+import {
+  ACTIVE_RUN_ID_KEY,
+  useAgentChat,
+} from "@/components/agent-chat-provider";
 import { AgentProductCard } from "@/components/agent-product-card";
 import { AgentProductList } from "@/components/agent-product-list";
 import {
@@ -29,9 +32,17 @@ import { Spinner } from "@/components/ui/spinner";
 
 export function AgentChat() {
   const [input, setInput] = useState("");
+
+  const activeRunId = useMemo(() => {
+    if (typeof window === "undefined") return undefined;
+    return localStorage.getItem(ACTIVE_RUN_ID_KEY) ?? undefined;
+  }, []);
+
   const { messages, sendMessage, status, error } = useChat({
     chat: useAgentChat(),
+    resume: Boolean(activeRunId),
   });
+
   const { open, openMobile, isMobile } = useSidebar();
   const isOpen = isMobile ? openMobile : open;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
