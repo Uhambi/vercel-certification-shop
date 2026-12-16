@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import {
   Conversation,
@@ -21,11 +21,19 @@ import {
   PromptInputTextarea,
   PromptInputTools,
 } from "@/components/ai-elements/prompt-input";
+import { useSidebar } from "@/components/ui/sidebar";
 import { Spinner } from "@/components/ui/spinner";
 
 export function AgentChat() {
   const [input, setInput] = useState("");
   const { messages, sendMessage, status, error } = useChat();
+  const { open, openMobile, isMobile } = useSidebar();
+  const isOpen = isMobile ? openMobile : open;
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (isOpen) textareaRef.current?.focus({ preventScroll: true });
+  }, [isOpen]);
 
   const handleSubmit = (message: PromptInputMessage) => {
     sendMessage({ text: input });
@@ -71,6 +79,7 @@ export function AgentChat() {
         <PromptInput onSubmit={handleSubmit}>
           <PromptInputBody>
             <PromptInputTextarea
+              ref={textareaRef}
               value={input}
               onChange={(e) => setInput(e.currentTarget.value)}
               placeholder="Ask the agent"

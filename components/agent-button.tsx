@@ -11,7 +11,7 @@ export function AgentButton() {
     <button
       type="button"
       onClick={toggleSidebar}
-      aria-label="Toggle agent panel"
+      aria-label="Shopping assistant"
       aria-expanded={isOpen}
       className="text-muted-foreground transition-colors hover:text-foreground"
     >

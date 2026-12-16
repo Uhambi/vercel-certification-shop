@@ -8,9 +8,14 @@ export function CartButton() {
 
   return (
     <button
+      type="button"
       onClick={openCart}
       className="relative text-muted-foreground transition-colors hover:text-foreground"
-      aria-label="Shopping cart"
+      aria-label={
+        itemCount > 0
+          ? `Shopping cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`
+          : "Shopping cart"
+      }
     >
       <ShoppingBag className="h-5 w-5" />
       {itemCount > 0 && (
