@@ -1,21 +1,17 @@
 "use client";
 
-/**
- * Welcome! This is the chat panel you will edit for the workshop!
- *
- * During the workshop you'll connect it to a real agent: swap the
- * local `useState` for `useChat` from the AI SDK, point the form
- * at `sendMessage`, and render each message's `parts` inside
- * `<ConversationContent>`.
- *
- * Workshop docs: https://ship-sf-agent-foundations-docs.vercel.app/docs/chat-agent
- */
 import { useState } from "react";
+import { useChat } from "@ai-sdk/react";
 import {
   Conversation,
   ConversationContent,
   ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
+import {
+  Message,
+  MessageContent,
+  MessageResponse,
+} from "@/components/ai-elements/message";
 import {
   PromptInput,
   PromptInputBody,
@@ -25,16 +21,49 @@ import {
   PromptInputTextarea,
   PromptInputTools,
 } from "@/components/ai-elements/prompt-input";
+import { Spinner } from "@/components/ui/spinner";
 
 export function AgentChat() {
   const [input, setInput] = useState("");
+  const { messages, sendMessage, status, error } = useChat();
 
-  const handleSubmit = (message: PromptInputMessage) => {};
+  const handleSubmit = (message: PromptInputMessage) => {
+    sendMessage({ text: input });
+    setInput("");
+  };
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <Conversation className="flex-1">
-        <ConversationContent>{null}</ConversationContent>
+        <ConversationContent>
+          {messages.map((m) => (
+            <Message key={m.id} from={m.role}>
+              <MessageContent>
+                {m.parts.map((p, i) =>
+                  p.type === "text" ? (
+                    <MessageResponse key={i}>{p.text}</MessageResponse>
+                  ) : null,
+                )}
+              </MessageContent>
+            </Message>
+          ))}
+
+          {status === "submitted" && (
+            <div
+              role="status"
+              className="flex items-center gap-2 text-sm text-muted-foreground"
+            >
+              <Spinner aria-hidden="true" />
+              Thinking…
+            </div>
+          )}
+
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              Something went wrong. Please try again.
+            </p>
+          )}
+        </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
 
@@ -45,6 +74,7 @@ export function AgentChat() {
               value={input}
               onChange={(e) => setInput(e.currentTarget.value)}
               placeholder="Ask the agent"
+              aria-label="Message the shopping assistant"
             />
           </PromptInputBody>
           <PromptInputFooter>
