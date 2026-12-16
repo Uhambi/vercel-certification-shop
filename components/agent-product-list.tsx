@@ -22,6 +22,14 @@ export function AgentProductList({ invocation }: AgentProductListProps) {
     );
   }
 
+  if (invocation.state === "output-error") {
+    return (
+      <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+        Couldn't load products.
+      </div>
+    );
+  }
+
   if (invocation.state !== "output-available") return null;
 
   const output = invocation.output;
@@ -37,7 +45,11 @@ export function AgentProductList({ invocation }: AgentProductListProps) {
   }
 
   if (output.count === 0) {
-    return null;
+    return (
+      <div className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
+        No products found.
+      </div>
+    );
   }
 
   return (

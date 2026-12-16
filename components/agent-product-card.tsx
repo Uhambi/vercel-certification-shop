@@ -21,6 +21,14 @@ export function AgentProductCard({ invocation }: AgentProductCardProps) {
     );
   }
 
+  if (invocation.state === "output-error") {
+    return (
+      <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+        Couldn't load product details.
+      </div>
+    );
+  }
+
   if (invocation.state !== "output-available") return null;
 
   const output = invocation.output;

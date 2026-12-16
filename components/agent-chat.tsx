@@ -51,6 +51,16 @@ export function AgentChat() {
     if (isOpen) textareaRef.current?.focus({ preventScroll: true });
   }, [isOpen]);
 
+  const lastPart = messages.at(-1)?.parts.at(-1);
+  const partShowsProgress =
+    lastPart?.type === "text" ||
+    ((lastPart?.type === "tool-searchProducts" ||
+      lastPart?.type === "tool-getProductDetails") &&
+      (lastPart.state === "input-streaming" ||
+        lastPart.state === "input-available"));
+  const isWorking =
+    status === "submitted" || (status === "streaming" && !partShowsProgress);
+
   const handleSubmit = (message: PromptInputMessage) => {
     sendMessage({ text: input });
     setInput("");
@@ -89,7 +99,7 @@ export function AgentChat() {
             );
           })}
 
-          {status === "submitted" && (
+          {isWorking && (
             <div
               role="status"
               className="flex items-center gap-2 text-sm text-muted-foreground"
