@@ -1,6 +1,20 @@
-# CLAUDE.md
+<!-- BEGIN:nextjs-agent-rules -->
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
 
 ## Commands
 
@@ -27,6 +41,8 @@ There is no test framework wired up.
 
 - `BYPASS_SECRET` — required. Sent as the `x-vercel-protection-bypass` header on every API call. Must never be exposed to the client (no `NEXT_PUBLIC_` prefix).
 - `API_BASE_URL` — optional. Defaults to `https://vercel-agentic-swag-store-api.vercel.app/api` in `lib/api.ts`.
+- `VERCEL_OIDC_TOKEN` — written by `vercel env pull`; authenticates AI Gateway model calls. It expires: re-run `vercel env pull` when model calls start failing auth. `AI_GATEWAY_API_KEY` is the alternative when the project is not linked.
+- `NEXT_PUBLIC_SITE_URL` — optional. Public site URL for metadata; defaults to `http://localhost:3000`.
 
 `.env.example` is the redacted template for new developers.
 
@@ -37,9 +53,9 @@ The storefront brand is **Ship It Shop** (metadata, header, homepage copy). The 
 ### Data layer (`lib/`)
 
 - `lib/types.ts` — pure type module re-exporting the API schemas (`Product`, `CartWithProducts`, `CartItemWithProduct`, `Promotion`, `Category`, `StockInfo`, `StoreConfig`). Both server and client modules import from here. Also exports the `CATEGORY_SLUGS` const tuple used by the category filter.
-- `lib/api.ts` — typed `fetch` wrapper. Functions: `getProducts`, `getProductById`, `getProductStock`, `getCategories`, `getPromotion`, `getStoreConfig`, `cartCreate`, `cartGet`, `cartAdd`, `cartUpdate`, `cartRemove`. **Server-only** by convention (reads `process.env.BYPASS_SECRET`). Throws `ApiRequestError` on non-200/`success:false` responses.
+- `lib/api.ts` — typed `fetch` wrapper. Functions: `getProducts`, `getProductById`, `getProductStock`, `getCategories`, `getPromotion`, `getStoreConfig`, `cartCreate`, `cartGet`, `cartAdd`, `cartUpdate`, `cartRemove`; orders and returns: `getOrder`, `createReturn`, `notifyReturnInProcess`, `preauthorizeRefund`; back-office reads for the admin agent: `getBackOfficeReturns`, `getBackOfficeSupportTickets`, `getBackOfficeStock`, `getBackOfficeSales` (return `{ data, meta }`, `cache: 'no-store'`). Build agent tools on these helpers. **Server-only** by convention (reads `process.env.BYPASS_SECRET`). Throws `ApiRequestError` on non-200/`success:false` responses.
 - `lib/cart-token.ts` — `getOrCreateCartToken()`/`getCartToken()`/`clearCartToken()` using `next/headers`. Stores the API-issued cart UUID in an `httpOnly` cookie `cart_token` with a 30-day max-age.
-- `lib/cart-actions.ts` — `'use server'` actions: `getCartAction`, `addToCartAction`, `updateCartItemAction`, `removeCartItemAction`, `getProductStockAction`. Each cart mutation calls the API and `revalidateTag('cart')`. The first add lazily creates the cart on the server.
+- `lib/cart-actions.ts` — `'use server'` actions: `getCartAction`, `addToCartAction`, `updateCartItemAction`, `removeCartItemAction`, `getProductStockAction`. Each cart mutation calls the API and `updateTag('cart')`. The first add lazily creates the cart on the server.
 - `lib/format.ts` — `formatPrice(cents, currency)` using `Intl.NumberFormat`. **API prices are integers in cents**, so always pass them through this helper.
 - `components/cart-provider.tsx` — Client `CartProvider` that hydrates the cart on mount by calling `getCartAction()` (so the layout can stay synchronous and routes can be statically rendered). Mutations dispatch through Server Actions inside `startTransition`, with `useOptimistic` for snappy UI.
 
@@ -49,11 +65,11 @@ Classic App Router (Cache Components / `'use cache'` are intentionally **not** u
 
 - Read endpoints (`getProducts`, `getProductById`, `getCategories`, `getPromotion`, `getStoreConfig`) pass `next: { revalidate: 300, tags: [...] }` to `fetch`. Tags: `products`, `product:{id}`, `categories`, `promotion`, `store-config`.
 - `getProductStock` uses `cache: 'no-store'` so the indicator reflects live inventory.
-- All cart endpoints use `cache: 'no-store'`. Mutations call `revalidateTag('cart')`, primarily for navigation re-renders — same-page UI relies on the action's return value + `useOptimistic`.
+- All cart endpoints use `cache: 'no-store'`. Mutations call `updateTag('cart')`, primarily for navigation re-renders — same-page UI relies on the action's return value + `useOptimistic`.
 
 ### Routes (App Router)
 
-- `/` (`app/(store)/page.tsx`) — **Static** (`○`). Synchronous parent component renders three siblings (`<PromoBanner />`, `<FeaturedProducts />`, `<CategoryShowcase />`) so async children fan out in parallel. Each handles its own data fetch.
+- `/` (`app/(store)/page.tsx`) — **Static** (`○`, `force-static` + `revalidate = 60`). Synchronous parent component renders three siblings (`<PromoBanner />`, `<FeaturedProducts />`, `<CategoryShowcase />`) so async children fan out in parallel. Each handles its own data fetch.
 - `/search` (`app/(store)/search/page.tsx`) — **Dynamic** (`ƒ`, by necessity — uses `searchParams`). Reads `q` and `category`, fetches categories + products in parallel via `Promise.all`, and renders results inline (no `Suspense`). Loading feedback is a spinner inside `<SearchForm />` driven by `useTransition`.
 - `app/(store)/search/search-form.tsx` — Client. `next/form` `<Form>` for the no-JS fallback, debounced 300ms `router.replace` wrapped in `startTransition` once `q.length >= 3` (or back to empty), `<Select>` from shadcn for the category dropdown.
 - `/products/[param]` (`app/(store)/products/[param]/page.tsx`) — **SSG** (`●`). The `param` accepts both product **id** and **slug** (the API resolves either). `generateStaticParams` enumerates products via `getProducts({ limit: 100 })`; `generateMetadata` builds title, description, and `openGraph`/`twitter` cards using `product.images`. The page renders product image, name, price, description server-side; the only client island is `<ProductPurchase />`.
@@ -62,7 +78,21 @@ Classic App Router (Cache Components / `'use cache'` are intentionally **not** u
 
 ### Layout
 
-`app/layout.tsx` is **synchronous** so it doesn't opt routes out of static rendering. It mounts `<Header />` (server) — which contains `<CartButton />` (client) — `<Footer />`, `<CartProvider>` (no initial cart prop; provider hydrates client-side), and `<CartSheet />`. `metadataBase`, `title.template`, and root `openGraph`/`twitter` defaults live here.
+Both layouts are **synchronous** so they don't opt routes out of static rendering.
+
+- `app/layout.tsx` — root shell: `metadataBase`, `title.template`, root `openGraph`/`twitter` defaults, fonts, and `@vercel/analytics`.
+- `app/(store)/layout.tsx` — storefront chrome: `<CartProvider>` (no initial cart prop; provider hydrates client-side), `<Header />` (server; contains `<CartButton />` and `<AgentButton />`, both client), `<Footer />`, `<CartSheet />`, and the shopping-agent chat panel (`<AgentSidebar />` hosting `agent-chat.tsx`, plus `<AgentPanelSync />`, which syncs the panel's open state with the `?chat` URL param) inside shadcn's `SidebarProvider`.
+
+### Admin (`/admin`)
+
+- `app/admin/page.tsx` hosts the store-admin agent chat (`components/admin-agent-chat.tsx`); sign-in lives at `app/admin/login/`.
+- `proxy.ts` gates `/admin/:path*` (except `/admin/login`) with a demo cookie; the password and cookie name live in `lib/admin-auth.ts`, login/logout server actions in `lib/admin-actions.ts`. Demo-grade auth: keep it working, and keep the password out of client code, tool results, and chat messages.
+
+### Workshop scaffold
+
+The agent pieces are stubs to implement chapter by chapter (each stub's header comment links its chapter in https://ship-sf-agent-foundations-docs.vercel.app/docs): `lib/agent.ts`, `lib/tools.ts`, `lib/workflows/{chat-flow,admin-chat-flow,return-flow}.ts`, and the routes `app/api/chat`, `app/api/chat/[id]/stream`, `app/api/admin/chat`, which return `501` until implemented. The chat UIs (`components/agent-chat.tsx`, `components/admin-agent-chat.tsx`, primitives in `components/ai-elements/`) currently use placeholder local state.
+
+When `.scratch/assignment/` exists (local, gitignored), read `.scratch/assignment/README.md` before working on either agent: it holds the assignment requirements as checklists.
 
 ### Client / server split
 
@@ -70,6 +100,8 @@ Client components are kept minimal — only where state, effects, or browser API
 - `cart-provider.tsx`, `cart-button.tsx`, `cart-sheet.tsx` (cart state + UI)
 - `app/(store)/products/[param]/product-purchase.tsx` (stock polling, qty, add-to-cart)
 - `app/(store)/search/search-form.tsx` (input state + URL sync)
+- `agent-button.tsx`, `agent-sidebar.tsx`, `agent-panel-sync.tsx`, `agent-chat.tsx`, `admin-agent-chat.tsx` (agent chat UI)
+- `app/admin/login/login-form.tsx`
 
 Everything else (`Header`, `Footer`, `ProductCard`, `ProductGrid`, `PromoBanner`, `CategoryShowcase`, `RelatedProducts`, every page) is a Server Component.
 
