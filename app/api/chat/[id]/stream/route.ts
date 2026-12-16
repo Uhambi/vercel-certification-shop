@@ -1,6 +1,7 @@
 import { createModelCallToUIChunkTransform } from "@ai-sdk/workflow";
 import { createUIMessageStreamResponse } from "ai";
 import { getRun } from "workflow/api";
+import { reportRunFailure } from "@/lib/workflows/report-run-failure";
 
 export async function GET(
   request: Request,
@@ -14,7 +15,8 @@ export async function GET(
   const run = await getRun(id);
   const readable = run
     .getReadable({ startIndex: 0 })
-    .pipeThrough(createModelCallToUIChunkTransform({ uiStartIndex }));
+    .pipeThrough(createModelCallToUIChunkTransform({ uiStartIndex }))
+    .pipeThrough(reportRunFailure(run));
 
   return createUIMessageStreamResponse({ stream: readable });
 }

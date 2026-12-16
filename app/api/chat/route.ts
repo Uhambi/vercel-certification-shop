@@ -1,4 +1,5 @@
 import { chatFlow } from "@/lib/workflows/chat-flow";
+import { reportRunFailure } from "@/lib/workflows/report-run-failure";
 import { createModelCallToUIChunkTransform } from "@ai-sdk/workflow";
 import type { UIMessage } from "ai";
 import { createUIMessageStreamResponse } from "ai";
@@ -9,7 +10,9 @@ export async function POST(req: Request) {
   const run = await start(chatFlow, [messages]);
 
   return createUIMessageStreamResponse({
-    stream: run.readable.pipeThrough(createModelCallToUIChunkTransform()),
+    stream: run.readable
+      .pipeThrough(createModelCallToUIChunkTransform())
+      .pipeThrough(reportRunFailure(run)),
     headers: {
       "x-workflow-run-id": run.runId,
     },
