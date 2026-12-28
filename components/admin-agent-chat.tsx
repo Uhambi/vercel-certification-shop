@@ -3,9 +3,11 @@
 import { useMemo, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { WorkflowChatTransport } from "@ai-sdk/workflow/client";
+import { BotIcon, RotateCcwIcon, SquarePenIcon } from "lucide-react";
 import {
   Conversation,
   ConversationContent,
+  ConversationEmptyState,
   ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
 import {
@@ -23,6 +25,7 @@ import {
   PromptInputTools,
 } from "@/components/ai-elements/prompt-input";
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
 const SUGGESTIONS = [
@@ -30,6 +33,15 @@ const SUGGESTIONS = [
   "What were yesterday's top sellers?",
   "Summarize this week's revenue",
 ];
+
+const TOOL_STATUS_LABELS: Record<string, string> = {
+  "tool-getInventoryStock": "Checking inventory…",
+  "tool-getSalesAnalytics": "Fetching sales analytics…",
+  "tool-getReturnsHistory": "Checking returns history…",
+  "tool-getSupportTickets": "Checking support tickets…",
+  "tool-searchProducts": "Searching catalog…",
+  "tool-getAllCategories": "Loading categories…",
+};
 
 export function AdminAgentChat() {
   const [input, setInput] = useState("");
@@ -39,7 +51,8 @@ export function AdminAgentChat() {
     [],
   );
 
-  const { messages, error, sendMessage, status } = useChat({ transport });
+  const { messages, error, sendMessage, status, regenerate, setMessages } =
+    useChat({ transport });
 
   const isBusy = status === "submitted" || status === "streaming";
   const lastPart = messages.at(-1)?.parts.at(-1);
@@ -50,6 +63,8 @@ export function AdminAgentChat() {
         lastPart.state === "input-available"));
   const isWorking =
     status === "submitted" || (status === "streaming" && !partShowsProgress);
+  const workingLabel =
+    (lastPart && TOOL_STATUS_LABELS[lastPart.type]) ?? "Thinking…";
 
   const handleSubmit = (message: PromptInputMessage) => {
     const text = (message.text || input).trim();
@@ -63,10 +78,25 @@ export function AdminAgentChat() {
     sendMessage({ text: suggestion });
   };
 
+  const handleNewChat = () => {
+    setMessages([]);
+    setInput("");
+  };
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <Conversation className="flex-1">
-        <ConversationContent>
+        <ConversationContent
+          className={messages.length === 0 ? "min-h-full justify-center" : undefined}
+        >
+          {messages.length === 0 && (
+            <ConversationEmptyState
+              icon={<BotIcon className="size-7" aria-hidden="true" />}
+              title="Store Admin Agent"
+              description="Ask about inventory, sales, returns, or support tickets — or run exact calculations in the sandbox."
+            />
+          )}
+
           {messages.map((m) => (
             <Message
               key={m.id}
@@ -199,30 +229,45 @@ export function AdminAgentChat() {
               className="flex items-center gap-2 text-sm text-muted-foreground"
             >
               <Spinner aria-hidden="true" />
-              Thinking…
+              {workingLabel}
             </div>
           )}
 
           {error && (
-            <p role="alert" className="text-sm text-destructive">
-              Something went wrong. Please try again.
-            </p>
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+            >
+              <span>Something went wrong. Please try again.</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => regenerate()}
+                className="shrink-0"
+              >
+                <RotateCcwIcon className="mr-1.5 size-3.5" aria-hidden="true" />
+                Try again
+              </Button>
+            </div>
           )}
         </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
 
       <div className="flex flex-col gap-3 border-t p-3">
-        <Suggestions>
-          {SUGGESTIONS.map((s) => (
-            <Suggestion
-              key={s}
-              suggestion={s}
-              disabled={isBusy}
-              onClick={handleSuggestionClick}
-            />
-          ))}
-        </Suggestions>
+        {messages.length === 0 && (
+          <Suggestions>
+            {SUGGESTIONS.map((s) => (
+              <Suggestion
+                key={s}
+                suggestion={s}
+                disabled={isBusy}
+                onClick={handleSuggestionClick}
+              />
+            ))}
+          </Suggestions>
+        )}
         <PromptInput onSubmit={handleSubmit}>
           <PromptInputBody>
             <PromptInputTextarea
@@ -233,7 +278,21 @@ export function AdminAgentChat() {
             />
           </PromptInputBody>
           <PromptInputFooter>
-            <PromptInputTools />
+            <PromptInputTools>
+              {messages.length > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isBusy}
+                  onClick={handleNewChat}
+                  className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  <SquarePenIcon className="size-3.5" aria-hidden="true" />
+                  New chat
+                </Button>
+              )}
+            </PromptInputTools>
             <PromptInputSubmit
               status={status}
               disabled={isBusy || !input.trim()}

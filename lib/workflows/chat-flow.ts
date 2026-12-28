@@ -4,6 +4,7 @@ import { convertToModelMessages, type UIMessage } from "ai";
 import { SHOPPING_AGENT_INSTRUCTIONS, SHOPPING_AGENT_MODEL } from "@/lib/agent";
 import {
   getAllCategories,
+  getCurrentPromotion,
   getProductDetails,
   returnOrder,
   searchProducts,
@@ -17,7 +18,13 @@ export async function chatFlow(messages: UIMessage[]) {
   const agent = new WorkflowAgent({
     model: SHOPPING_AGENT_MODEL,
     instructions: SHOPPING_AGENT_INSTRUCTIONS,
-    tools: { searchProducts, getAllCategories, getProductDetails, returnOrder },
+    tools: {
+      searchProducts,
+      getAllCategories,
+      getCurrentPromotion,
+      getProductDetails,
+      returnOrder,
+    },
   });
 
   await agent.stream({

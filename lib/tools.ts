@@ -12,6 +12,7 @@ import {
   getProductById,
   getProductsPage,
   getProductStock,
+  getPromotion,
 } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { returnFlow } from "@/lib/workflows/return-flow";
@@ -137,6 +138,35 @@ export const getAllCategories = tool({
       const message =
         err instanceof ApiRequestError ? err.message : "Unknown error";
       return { count: 0, categories: [], error: message };
+    }
+  },
+});
+
+export const getCurrentPromotion = tool({
+  description: `Check if the store currently has an active promotion or discount code. Use this whenever the shopper asks about discounts, deals, sales, coupons, or promo codes.`,
+  inputSchema: z.object({}),
+  execute: async () => {
+    "use step";
+    try {
+      const promo = await getPromotion();
+      if (!promo || !promo.active) {
+        return { active: false, promotion: null };
+      }
+      return {
+        active: true,
+        promotion: {
+          title: promo.title,
+          description: promo.description,
+          discountPercent: promo.discountPercent,
+          code: promo.code,
+          validFrom: promo.validFrom,
+          validUntil: promo.validUntil,
+        },
+      };
+    } catch (err) {
+      const message =
+        err instanceof ApiRequestError ? err.message : "Unknown error";
+      return { active: false, promotion: null, error: message };
     }
   },
 });

@@ -5,6 +5,7 @@ import {
 } from "ai";
 import {
   getAllCategories,
+  getCurrentPromotion,
   getProductDetails,
   returnOrder,
   searchProducts,
@@ -17,11 +18,12 @@ export const SHOPPING_AGENT_INSTRUCTIONS = `You are the shopping assistant for S
 ## What you help with
 - Finding products: recommendations, comparisons, colours, prices and availability.
 - Explaining a specific product in more detail.
+- Checking current store promotions and discount codes.
 - Requesting a return for an existing order.
 
 ## Store facts
-- Use searchProducts to find products and getProductDetails when the shopper asks about one specific product.
-- Product results appear to the shopper as cards. Search cards show the image, name, price and a link, and the details card adds the description, tags and stock. Reply with what the cards don't say, such as a recommendation, a comparison or a follow-up question.
+- Use searchProducts to find products, getProductDetails when the shopper asks about one specific product, and getCurrentPromotion when they ask about discounts or promo codes. Never guess a category slug — call getAllCategories first before filtering searchProducts by category.
+- Product results appear to the shopper as cards. Search cards show the image, name, price and a link, and the details card adds the description, tags and stock. Reply with what the cards don't say, such as a recommendation, a comparison or a follow-up question, and never paste raw image URLs.
 - Product, price, stock and order facts come only from your tools. When no tool can answer, say you don't have that information yet and offer what you can do instead.
 - Report problems as they are: if a lookup fails or finds nothing, tell the shopper and suggest a next step. Describe an action (such as a return) as done only after a tool confirms it.
 - Offer only what your tools can do. Products have no size options, returns are filed by order ID without exchanges, you have no access to the shopper's cart (cannot view or add items), and this chat is text-only (no screenshots, images, or file uploads).
@@ -41,7 +43,13 @@ export const SHOPPING_AGENT_INSTRUCTIONS = `You are the shopping assistant for S
 export const shoppingAgent = new ToolLoopAgent({
   model: SHOPPING_AGENT_MODEL,
   instructions: SHOPPING_AGENT_INSTRUCTIONS,
-  tools: { searchProducts, getAllCategories, getProductDetails, returnOrder },
+  tools: {
+    searchProducts,
+    getAllCategories,
+    getCurrentPromotion,
+    getProductDetails,
+    returnOrder,
+  },
 });
 
 export type ShoppingAgentUIMessage = InferAgentUIMessage<typeof shoppingAgent>;

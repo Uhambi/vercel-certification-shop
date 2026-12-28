@@ -13,6 +13,7 @@ export function AgentChatProvider({ children }: { children: React.ReactNode }) {
   const [chat] = useState(
     () =>
       new Chat<ShoppingAgentUIMessage>({
+        onError: () => localStorage.removeItem(ACTIVE_RUN_ID_KEY),
         transport: new WorkflowChatTransport({
           api: "/api/chat",
           onChatSendMessage: (response) => {
