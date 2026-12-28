@@ -88,11 +88,11 @@ Both layouts are **synchronous** so they don't opt routes out of static renderin
 - `app/admin/page.tsx` hosts the store-admin agent chat (`components/admin-agent-chat.tsx`); sign-in lives at `app/admin/login/`.
 - `proxy.ts` gates `/admin/:path*` (except `/admin/login`) with a demo cookie; the password and cookie name live in `lib/admin-auth.ts`, login/logout server actions in `lib/admin-actions.ts`. Demo-grade auth: keep it working, and keep the password out of client code, tool results, and chat messages.
 
-### Workshop scaffold
+### Agents & workflows
 
-The agent pieces are stubs to implement chapter by chapter (each stub's header comment links its chapter in https://ship-sf-agent-foundations-docs.vercel.app/docs): `lib/agent.ts`, `lib/tools.ts`, `lib/workflows/{chat-flow,admin-chat-flow,return-flow}.ts`, and the routes `app/api/chat`, `app/api/chat/[id]/stream`, `app/api/admin/chat`, which return `501` until implemented. The chat UIs (`components/agent-chat.tsx`, `components/admin-agent-chat.tsx`, primitives in `components/ai-elements/`) currently use placeholder local state.
-
-When `.scratch/assignment/` exists (local, gitignored), read `.scratch/assignment/README.md` before working on either agent: it holds the assignment requirements as checklists.
+Both isolated AI SDK agents are implemented on top of Vercel Workflows (`"use workflow"` / `"use step"`):
+- **Shopping agent**: `lib/agent.ts`, `lib/tools.ts` (`searchProducts`, `getAllCategories`, `getProductDetails`, `getCurrentPromotion`, `returnOrder`), `lib/workflows/{chat-flow,return-flow,report-run-failure}.ts`, routes `app/api/chat` and `app/api/chat/[id]/stream`, and UI in `components/agent-chat.tsx` (`AgentProductList`, `AgentProductCard`, `AgentChatProvider`).
+- **Store admin agent (`/admin`)**: `lib/tools.ts` (`getSupportTickets`, `getReturnsHistory`, `getInventoryStock`, `getSalesAnalytics`, `bash`, plus catalog tools), `lib/sandbox.ts` (`admin-agent-sandbox`), `lib/workflows/admin-chat-flow.ts` (reads `/vercel/sandbox/memories.md` via `readMemories`), cookie-gated route `app/api/admin/chat`, and UI in `components/admin-agent-chat.tsx`.
 
 ### Client / server split
 
