@@ -68,8 +68,14 @@ export function AdminAgentChat() {
       <Conversation className="flex-1">
         <ConversationContent>
           {messages.map((m) => (
-            <Message key={m.id} from={m.role}>
-              <MessageContent>
+            <Message
+              key={m.id}
+              from={m.role}
+              className={m.role === "assistant" ? "max-w-full" : undefined}
+            >
+              <MessageContent
+                className={m.role === "assistant" ? "w-full" : undefined}
+              >
                 {m.parts.map((p, i) => {
                   switch (p.type) {
                     case "text":
@@ -93,15 +99,20 @@ export function AdminAgentChat() {
                         output.exitCode !== 0;
                       const isFailed = isToolError || exitFailed;
 
+                      const command = input?.command ?? "";
+                      const firstLine = command.split("\n")[0] ?? "";
+                      const isLongCommand =
+                        command.includes("\n") || command.length > 120;
+
                       return (
                         <div
                           key={`${m.id}-${i}`}
-                          className="my-2 rounded-lg bg-neutral-900 font-mono text-sm overflow-hidden border border-neutral-800"
+                          className="my-2 w-full overflow-hidden rounded-lg border border-neutral-800 bg-neutral-900 font-mono text-xs"
                         >
-                          <div className="flex items-center gap-2 px-3 py-2 bg-neutral-800/50 border-b border-neutral-800 text-neutral-400">
+                          <div className="flex items-center gap-2 border-b border-neutral-800 bg-neutral-800/50 px-3 py-2 text-neutral-400">
                             <svg
                               aria-hidden="true"
-                              className="size-4"
+                              className="size-4 shrink-0"
                               xmlns="http://www.w3.org/2000/svg"
                               fill="none"
                               viewBox="0 0 24 24"
@@ -128,19 +139,30 @@ export function AdminAgentChat() {
                                     : "Running…"}
                             </span>
                           </div>
-                          <div className="px-3 py-2">
-                            <div className="text-neutral-100 font-semibold">
-                              $ {input?.command}
-                            </div>
-                            {isDone && output && (
-                              <div className="mt-1 text-neutral-300">
+                          <div className="space-y-2 px-3 py-2">
+                            {isLongCommand ? (
+                              <details className="group">
+                                <summary className="cursor-pointer truncate font-semibold text-neutral-100 select-none">
+                                  $ {firstLine}
+                                </summary>
+                                <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded bg-neutral-950/70 p-2 leading-relaxed text-neutral-200">
+                                  {command}
+                                </pre>
+                              </details>
+                            ) : (
+                              <pre className="whitespace-pre-wrap break-words font-semibold text-neutral-100">
+                                $ {command}
+                              </pre>
+                            )}
+                            {isDone && output && (output.stdout || output.stderr) && (
+                              <div className="space-y-1 border-t border-neutral-800 pt-2 text-neutral-300">
                                 {output.stdout && (
-                                  <pre className="whitespace-pre-wrap">
+                                  <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words leading-relaxed">
                                     {output.stdout}
                                   </pre>
                                 )}
                                 {output.stderr && (
-                                  <pre className="whitespace-pre-wrap text-red-400">
+                                  <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words leading-relaxed text-red-400">
                                     {output.stderr}
                                   </pre>
                                 )}
@@ -149,13 +171,13 @@ export function AdminAgentChat() {
                             {isToolError && (
                               <div
                                 role="alert"
-                                className="mt-1 text-red-400"
+                                className="border-t border-neutral-800 pt-2 text-red-400"
                               >
                                 Command failed to run.
                               </div>
                             )}
                             {!isDone && !isToolError && (
-                              <div className="mt-1 flex items-center gap-1 text-neutral-500">
+                              <div className="flex items-center gap-1 text-neutral-500">
                                 <span className="animate-pulse">▊</span>
                               </div>
                             )}
