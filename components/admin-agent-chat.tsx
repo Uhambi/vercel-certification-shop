@@ -1,11 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useChat } from "@ai-sdk/react";
+import { WorkflowChatTransport } from "@ai-sdk/workflow/client";
 import {
   Conversation,
   ConversationContent,
   ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
+import {
+  Message,
+  MessageContent,
+  MessageResponse,
+} from "@/components/ai-elements/message";
 import {
   PromptInput,
   PromptInputBody,
@@ -16,13 +23,7 @@ import {
   PromptInputTools,
 } from "@/components/ai-elements/prompt-input";
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
-import {
-  Message,
-  MessageContent,
-  MessageResponse,
-} from "./ai-elements/message";
-import { useChat } from "@ai-sdk/react";
-import { WorkflowChatTransport } from "@ai-sdk/workflow/client";
+import { Spinner } from "@/components/ui/spinner";
 
 const SUGGESTIONS = [
   "Show me low-stock items",
@@ -33,41 +34,66 @@ const SUGGESTIONS = [
 export function AdminAgentChat() {
   const [input, setInput] = useState("");
 
-  const { messages, error, sendMessage } = useChat({
-    // we need to point to a different API route because this is a different agent
-    transport: new WorkflowChatTransport({ api: "/api/admin/chat" }),
-  });
+  const transport = useMemo(
+    () => new WorkflowChatTransport({ api: "/api/admin/chat" }),
+    [],
+  );
+
+  const { messages, error, sendMessage, status } = useChat({ transport });
+
+  const isBusy = status === "submitted" || status === "streaming";
+  const lastPart = messages.at(-1)?.parts.at(-1);
+  const isWorking =
+    status === "submitted" ||
+    (status === "streaming" && lastPart?.type !== "text");
 
   const handleSubmit = (message: PromptInputMessage) => {
-    sendMessage({ text: input });
+    const text = (message.text || input).trim();
+    if (!text || isBusy) return;
+    sendMessage({ text });
     setInput("");
   };
 
   const handleSuggestionClick = (suggestion: string) => {
+    if (isBusy) return;
     sendMessage({ text: suggestion });
   };
-
-  if (error) return <div>{error.message}</div>;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <Conversation className="flex-1">
         <ConversationContent>
-          {messages.map((m) =>
-            m.parts.map((p, i) => {
-              switch (p.type) {
-                case "text":
-                  return (
-                    <Message key={`${m.id}-${i}`} from={m.role}>
-                      <MessageContent>
-                        <MessageResponse>{p.text}</MessageResponse>
-                      </MessageContent>
-                    </Message>
-                  );
-                default:
-                  return null;
-              }
-            }),
+          {messages.map((m) => (
+            <Message key={m.id} from={m.role}>
+              <MessageContent>
+                {m.parts.map((p, i) => {
+                  switch (p.type) {
+                    case "text":
+                      return (
+                        <MessageResponse key={i}>{p.text}</MessageResponse>
+                      );
+                    default:
+                      return null;
+                  }
+                })}
+              </MessageContent>
+            </Message>
+          ))}
+
+          {isWorking && (
+            <div
+              role="status"
+              className="flex items-center gap-2 text-sm text-muted-foreground"
+            >
+              <Spinner aria-hidden="true" />
+              Thinking…
+            </div>
+          )}
+
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              Something went wrong. Please try again.
+            </p>
           )}
         </ConversationContent>
         <ConversationScrollButton />
@@ -79,6 +105,7 @@ export function AdminAgentChat() {
             <Suggestion
               key={s}
               suggestion={s}
+              disabled={isBusy}
               onClick={handleSuggestionClick}
             />
           ))}
@@ -89,11 +116,15 @@ export function AdminAgentChat() {
               value={input}
               onChange={(e) => setInput(e.currentTarget.value)}
               placeholder="Ask the admin agent…"
+              aria-label="Message the store admin assistant"
             />
           </PromptInputBody>
           <PromptInputFooter>
             <PromptInputTools />
-            <PromptInputSubmit status="ready" disabled={!input.trim()} />
+            <PromptInputSubmit
+              status={status}
+              disabled={isBusy || !input.trim()}
+            />
           </PromptInputFooter>
         </PromptInput>
       </div>
