@@ -43,9 +43,13 @@ export function AdminAgentChat() {
 
   const isBusy = status === "submitted" || status === "streaming";
   const lastPart = messages.at(-1)?.parts.at(-1);
+  const partShowsProgress =
+    lastPart?.type === "text" ||
+    (lastPart?.type === "tool-bash" &&
+      (lastPart.state === "input-streaming" ||
+        lastPart.state === "input-available"));
   const isWorking =
-    status === "submitted" ||
-    (status === "streaming" && lastPart?.type !== "text");
+    status === "submitted" || (status === "streaming" && !partShowsProgress);
 
   const handleSubmit = (message: PromptInputMessage) => {
     const text = (message.text || input).trim();
@@ -72,6 +76,93 @@ export function AdminAgentChat() {
                       return (
                         <MessageResponse key={i}>{p.text}</MessageResponse>
                       );
+                    case "tool-bash": {
+                      const input = p.input as { command?: string } | undefined;
+                      const output = p.output as
+                        | {
+                            stdout?: string;
+                            stderr?: string;
+                            exitCode?: number;
+                          }
+                        | undefined;
+                      const isDone = p.state === "output-available";
+                      const isToolError = p.state === "output-error";
+                      const exitFailed =
+                        isDone &&
+                        output?.exitCode !== undefined &&
+                        output.exitCode !== 0;
+                      const isFailed = isToolError || exitFailed;
+
+                      return (
+                        <div
+                          key={`${m.id}-${i}`}
+                          className="my-2 rounded-lg bg-neutral-900 font-mono text-sm overflow-hidden border border-neutral-800"
+                        >
+                          <div className="flex items-center gap-2 px-3 py-2 bg-neutral-800/50 border-b border-neutral-800 text-neutral-400">
+                            <svg
+                              aria-hidden="true"
+                              className="size-4"
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              strokeWidth={2}
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="m6.75 7.5 3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0 0 21 18V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v12a2.25 2.25 0 0 0 2.25 2.25Z"
+                              />
+                            </svg>
+                            <span
+                              className={
+                                isFailed ? "text-xs text-red-400" : "text-xs"
+                              }
+                            >
+                              {isToolError
+                                ? "Failed"
+                                : exitFailed
+                                  ? `Failed (exit ${output.exitCode})`
+                                  : isDone
+                                    ? "Terminal"
+                                    : "Running…"}
+                            </span>
+                          </div>
+                          <div className="px-3 py-2">
+                            <div className="text-neutral-100 font-semibold">
+                              $ {input?.command}
+                            </div>
+                            {isDone && output && (
+                              <div className="mt-1 text-neutral-300">
+                                {output.stdout && (
+                                  <pre className="whitespace-pre-wrap">
+                                    {output.stdout}
+                                  </pre>
+                                )}
+                                {output.stderr && (
+                                  <pre className="whitespace-pre-wrap text-red-400">
+                                    {output.stderr}
+                                  </pre>
+                                )}
+                              </div>
+                            )}
+                            {isToolError && (
+                              <div
+                                role="alert"
+                                className="mt-1 text-red-400"
+                              >
+                                Command failed to run.
+                              </div>
+                            )}
+                            {!isDone && !isToolError && (
+                              <div className="mt-1 flex items-center gap-1 text-neutral-500">
+                                <span className="animate-pulse">▊</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    }
                     default:
                       return null;
                   }
